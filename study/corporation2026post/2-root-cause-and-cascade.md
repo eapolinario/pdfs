@@ -27,6 +27,8 @@ The change was introduced by an update and had been deployed for months:
 >
 > — Factor 1: Connection-processing defect, p. 6
 
+**Timing boundary:** the incident occurred on November 12, so the report places the defective update's rollout before, not during, the incident. The report does not give the exact July date or when every server/capacity unit finished receiving it. “For more than three months” therefore establishes an approximately months-long latent period, but it does not by itself prove that every affected server received the change on the same date. Calling the bug “latent” means the change remained benign under earlier operating conditions; it does not mean Microsoft deployed or first enabled the update at the moment the incident began.
+
 Newer SKUs mattered: they had more cores and could sustain more concurrent requests, which increased contention and made the defect more likely:
 
 > This impacted our newer SKU hardware, but not the older generation SKUs in the service. The newer SKUs have more cores, which allows for more concurrent requests which led to higher contention which triggered this latent defect.

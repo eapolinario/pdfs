@@ -28,7 +28,16 @@ A latent Windows connection-processing defect remained silent for months. It bec
 
 ## The shape of the incident
 
-1. **A change created latent risk.** A connection-handling change deployed in July introduced lock contention in an internal Windows process. It saturated worldwide over several weeks without apparent impact.
+A useful timeline boundary is:
+
+| Stage | Timing in the report |
+| --- | --- |
+| Defective change introduced | Deployment began in July 2026 |
+| Global saturation | Over several weeks after rollout began |
+| Incident trigger | November 12, 2026 |
+| Resolution | November 14, 2026 |
+
+1. **A change created latent risk.** The report says a connection-handling change began deployment in July 2026 and reached global saturation over several weeks. It then remained apparently harmless for more than three months. This was a pre-November deployment, not a change first rolled out during the November 12 incident; the report gives neither an exact July date nor a server-level saturation timestamp.
 2. **Ordinary conditions exposed it.** Nearly 14% of gateway capacity was under maintenance, Teams traffic moved onto Exchange Online gateways, and North American traffic approached its peak.
 3. **Redistribution amplified the failure.** Traffic moved to fewer healthy capacity units, then to other regions. The lowest North American fleet utilization was more than 80% unresponsive.
 4. **Recovery required both diagnosis and fleet operations.** Microsoft had to identify the change, take servers out of load, restart and patch them, restart them again, and return groups of capacity units to service in controlled stages.
@@ -36,6 +45,7 @@ A latent Windows connection-processing defect remained silent for months. It bec
 ## Open questions
 
 - [ ] Did safe deployment exercise the combination of newer high-core SKUs, maintenance-related capacity loss, a Teams failover, and peak traffic — or only each condition separately?
+- [ ] The report gives only “July” and a several-weeks saturation period. Was the defective update fully present on every affected capacity unit before November 12, and if not, what residual deployment state existed at the start of the incident?
 - [ ] What was the false-negative boundary in the existing load tests: traffic mix, hardware mix, concurrency, or test duration?
 - [ ] Why did change auditing take long enough that safeguards for recent deployments could not identify the July change promptly?
 - [ ] How will smaller failure zones and workload-pool partitioning prevent a healthy region or workload pool from inheriting a failed one?
