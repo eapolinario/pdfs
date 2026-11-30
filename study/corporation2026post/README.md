@@ -18,6 +18,7 @@ A latent Windows connection-processing defect remained silent for months. It bec
 | [2. Root cause and cascade](2-root-cause-and-cascade.md) | The four causal factors, trigger conditions, and regional propagation |
 | [3. Recovery and timeline](3-recovery-and-timeline.md) | Why recovery took longer, the five-step server fix, and key UTC events |
 | [4. Completed and next actions](4-completed-and-next-actions.md) | Immediate mitigations and the report's blast-radius, recovery, testing, and capacity plans |
+| [5. Microsoft engineering evidence](5-engineering-architecture.md) | Named Exchange engineers' talks and the 2023 NetPanel NSDI paper; what they establish and what they leave unknown |
 
 ## Recommended reading path
 
@@ -25,6 +26,7 @@ A latent Windows connection-processing defect remained silent for months. It bec
 2. Build the causal model in [2. Root cause and cascade](2-root-cause-and-cascade.md): defect → trigger conditions → overload → redistribution → global spread.
 3. Follow the responder's clock in [3. Recovery and timeline](3-recovery-and-timeline.md).
 4. Separate work already completed from proposed follow-up in [4. Completed and next actions](4-completed-and-next-actions.md).
+5. Read [5. Microsoft engineering evidence](5-engineering-architecture.md) to separate the 2026 report from older architecture descriptions.
 
 ## The shape of the incident
 
@@ -45,6 +47,7 @@ A useful timeline boundary is:
 ## Open questions
 
 - [ ] Did safe deployment exercise the combination of newer high-core SKUs, maintenance-related capacity loss, a Teams failover, and peak traffic — or only each condition separately?
+- [ ] Does the November 2026 gateway architecture still use the DAG and front-end capacity-unit boundaries described in the 2014 engineering talk, or have those boundaries changed?
 - [ ] The report gives only “July” and a several-weeks saturation period. Was the defective update fully present on every affected capacity unit before November 12, and if not, what residual deployment state existed at the start of the incident?
 - [ ] What was the false-negative boundary in the existing load tests: traffic mix, hardware mix, concurrency, or test duration?
 - [ ] Why did change auditing take long enough that safeguards for recent deployments could not identify the July change promptly?
