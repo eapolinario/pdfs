@@ -86,7 +86,7 @@ The loop's CFG has joins and back edges. A crude conversion could give every var
 >
 > — p. 18
 
-The lesson is that a φ belongs only where it is needed. **Naming alone creates SSA; dominance analysis decides where joins require names to merge.**
+SSA construction needs both φ placement and renaming. At the loop header, renaming the initial `k` and the updated `k` gives them distinct names, but neither name alone works in the loop test: the first visit uses the initial value and subsequent visits use the updated one. A φ at the header gives the test one name for the value supplied by the incoming edge.
 
 ## Reading the first diagram
 
