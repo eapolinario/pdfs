@@ -6,13 +6,13 @@ Covers the placement algorithm and optimization discussion on p. 19, plus histor
 
 A node `a` dominates node `b` if every path from the entry of the CFG to `b` passes through `a`.
 
-If one definition of `i` dominates block 2, there is no ambiguity at block 2: only that definition reaches it. Appel notes that block 2 may still have two incoming edges, but if both paths pass through the same defining block, no φ for `i` is needed there.
+In Appel’s loop, block 1 defines `i` and the loop body never reassigns it. Both the entry edge and the back edge therefore bring the same definition to block 2.
 
-> “If one definition of `i` dominates block 2, no φ-function is needed for `i` in block 2, even though block 2 has two incoming edges, because both paths keep the definition in a unique reaching position.”
+> For example, in the original CFG (the first diagram above), only one definition of *i* reaches block 2, so we don’t need a φ-function for *i* in that block.
 >
 > — **Algorithm for optimal placement of φ's**, p. 19
 
-A φ is needed when a join has two or more different reaching definitions, not merely when it has multiple predecessor edges.
+Contrast this example: `i = 0; if (c) i = 1; return i`. The initialization dominates the return: every path executes it. But the true branch redefines `i`, so two definitions reach the return. A φ at the join selects the branch’s value on the true edge and the initial value on the false edge.
 
 ## Dominance frontier
 
@@ -82,13 +82,13 @@ This keeps the essay's central claim modest: SSA reveals a functional structure 
 
 ## What SSA users can learn from functional programming
 
-In SSA, the definition of a variable dominates every use. Functional nested scope expresses a related fact statically: a variable is visible inside a lexical region, but not outside it.
+A definition must dominate an ordinary use. A φ operand, however, is used **on its incoming edge**: its definition must dominate the corresponding predecessor and be available at the end of that block, not necessarily dominate the join. In the example above, the true branch can supply its `i = 1` value even though the false path never visits that branch.
 
-> In nested functional programs, the restriction that a definition dominate every use is encoded by the structure of function nesting.
+> In a functional program with nested scope, this restriction is explicitly and statically encoded into the structure of function nesting.
 >
 > — **What SSA users can learn from functional programming**, p. 19
 
-The vocabulary is useful: scopes make the same dominance relationship visible without a separate graph construction.
+Read the true edge as a tail call: the branch-local name need only be in scope where the branch passes it as an argument. The join function uses its own parameter instead.
 
 ## What functional programmers can learn from SSA
 
