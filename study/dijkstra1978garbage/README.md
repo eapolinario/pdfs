@@ -19,24 +19,12 @@ Each heap node may have a left successor and a right successor. A fixed set of
 nodes is the roots. A node is reachable when a directed path leads from a root
 to it. All other nodes are garbage.
 
-```text
-                 roots
-                  |
-                  v
-    +-------+    +-------+    +-------+
-    |  Root | -> |   A   | -> |   C   |
-    +-------+    +-------+    +-------+
-                  |
-                  v
-                +-------+
-                |   B   |
-                +-------+
-
-    C is reachable through A and, in this example, must not be recycled.
-
-    +-------+
-    |   X   |    X has no path from any root: X is garbage.
-    +-------+
+```mermaid
+flowchart LR
+    Root --> A
+    A --> C
+    A --> B
+    X["X: unreachable garbage"]
 ```
 
 The mutator can create, remove, or redirect edges. The collector cannot stop
@@ -52,17 +40,11 @@ the mutator, or it would lose the on-the-fly property.
 
 The transition rule is:
 
-```text
-       +----------+  shade a successor   +----------+
-       |  White   | --------------------> |   Gray   |
-       +----------+                       +----------+
-            ^                                  |
-            |                                  | scan node
-            | append phase resets             v
-       +----------+  shade its successors +----------+
-       |  White   | <-------------------  |  Black   |
-       +----------+                       +----------+
-             reset after appending
+```mermaid
+stateDiagram-v2
+    White --> Gray: root or mutator/collector shades it
+    Gray --> Black: collector scans node and successors
+    Black --> White: appending phase resets it
 ```
 
 During marking, white nodes are not allowed to become reachable and remain
@@ -82,9 +64,9 @@ start of marking, there are no black nodes.
 
 For every root:
 
-```text
-if root is white:
-    root = gray
+```mermaid
+flowchart LR
+    W["Root: white"] -->|"shade"| G["Root: gray"]
 ```
 
 Roots are reachable by definition, so a white root is not a valid part of the
@@ -95,12 +77,13 @@ final state. Gray means "reachable, but not finished".
 The collector repeatedly scans nodes. For a selected gray node `i`, it performs
 the fine-grained operations:
 
-```text
-C1.1: ml = i.left_successor
-C1.2: shade the node named ml
-C1.3: m2 = i.right_successor
-C1.4: shade the node named m2
-C1.5: i = black
+```mermaid
+flowchart TD
+    I["Gray node i"] --> L["C1.1 Read i.left_successor"]
+    L --> LS["C1.2 Shade left successor"]
+    LS --> R["C1.3 Read i.right_successor"]
+    R --> RS["C1.4 Shade right successor"]
+    RS --> B["C1.5 Make i black"]
 ```
 
 These operations are drawn separately because, in the paper, the collector and
@@ -109,14 +92,17 @@ operations on page 973.
 
 The sequence can be drawn as:
 
-```text
-gray i
-  |
-  +-- C1.1 read left successor --> C1.2 shade left target
-  |
-  +-- C1.3 read right successor -> C1.4 shade right target
-  |
-  +-- C1.5 make i black
+```mermaid
+sequenceDiagram
+    participant C as Collector
+    participant I as Gray node i
+    participant L as Left successor
+    participant R as Right successor
+    C->>I: C1.1 Read left successor
+    C->>L: C1.2 Shade successor
+    C->>I: C1.3 Read right successor
+    C->>R: C1.4 Shade successor
+    C->>I: C1.5 Make i black
 ```
 
 After `C1.5`, node `i` is finished. Its known successors are gray or black.
@@ -125,14 +111,13 @@ After `C1.5`, node `i` is finished. Its known successors are gray or black.
 
 The collector scans repeatedly until a complete pass finds no gray node.
 
-```text
-while any gray node exists:
-    i = a gray node
-    read left successor
-    shade left successor
-    read right successor
-    shade right successor
-    make i black
+```mermaid
+flowchart TD
+    S["Any gray nodes remain?"] -->|"yes"| I["Select gray node i"]
+    I --> Read["Read and shade successors"]
+    Read --> Black["Make i black"]
+    Black --> S
+    S -->|"no"| Done["Marking phase complete"]
 ```
 
 A gray node is only gray for the time needed to reach its successors. Once it
@@ -141,27 +126,25 @@ added from that node later; the mutator write barrier handles that case.
 
 At successful marking completion:
 
-```text
-+----------------------+--------------------------------+
-| reachable node       | black or gray?                 |
-+----------------------+--------------------------------+
-| gray node remaining  | none                           |
-| reachable node       | every one was reached: black   |
-| unreachable node     | no path reached it: white      |
-+----------------------+--------------------------------+
+```mermaid
+flowchart LR
+    End["Marking result"] --> Reach["Reachable nodes are black"]
+    End --> Gray["No gray nodes remain"]
+    End --> Garbage["Unreachable nodes remain white"]
 ```
 
 ### 4. Inspect every node for appending
 
 The appending phase is a linear pass. It reads every node in fixed order:
 
-```text
-for i = 0 through M - 1:
-    if i is white:
-        append i to the free list
-        remove i's outgoing edges
-    else if i is black:
-        reset i to white
+```mermaid
+flowchart TD
+    N["Inspect node i"] --> C{"Node color?"}
+    C -->|"white"| F["Append i to free list"]
+    F --> E["Remove i's outgoing edges"]
+    C -->|"black"| W["Reset i to white"]
+    E --> Next["Next node"]
+    W --> Next
 ```
 
 The paper presents this as the collector's only modification of graph shape:
@@ -176,29 +159,34 @@ but it cannot silently introduce an edge to an unknown-white node.
 
 The fine-grained mutator operations are:
 
-```text
-M2.1: shade the target of the previously redirected edge
-M2.2: redirect an outgoing edge to a reachable node
+```mermaid
+flowchart LR
+    M21["M2.1 Shade previous target"] --> M22["M2.2 Redirect edge"]
+    M22 --> Target["Target becomes reachable"]
 ```
 
 The interleaving for one edge change is:
 
-```text
-Mutator                         Graph
----------                       -----
-M2.1 shade old/new target       target: white -> gray
-M2.2 redirect source's edge     source -> target
+```mermaid
+sequenceDiagram
+    participant M as Mutator
+    participant T as Target
+    participant S as Source
+    M->>T: M2.1 Shade target
+    M->>S: M2.2 Redirect outgoing edge
+    S->>T: Source now points to target
 ```
 
 The shade operation is intentionally independent of the edge source:
 
-```text
-if target is white:
-    target = gray
-else if target is gray:
-    leave gray
-else if target is black:
-    leave black
+```mermaid
+flowchart TD
+    T["Target color"] --> W{"White?"}
+    T --> G{"Gray?"}
+    T --> B{"Black?"}
+    W -->|"yes"| WG["White -> Gray"]
+    G -->|"yes"| GG["Keep Gray"]
+    B -->|"yes"| BB["Keep Black"]
 ```
 
 Shading is enough to make the target reachable for marking purposes, but it
@@ -210,38 +198,27 @@ collector scans it.
 The A/B/C counterexample explains it. `A` and `B` are permanently reachable;
 `C` is reachable through a changing edge.
 
-```text
-Initial state:
-
-    A --> C
-    B ---- no edge to C
-
-Mutator repeatedly alternates:
-
-    1. B --> C
-       A --> C
-
-    2. remove A --> C
-       C is reachable only through B
-
-    3. A --> C
-       remove B --> C
-
-    4. C is reachable only through A
+```mermaid
+flowchart LR
+    A["A"] --> C["C"]
+    B["B"] -. initially no edge .-> C
+    A -. mutator removes edge .-> C
+    B --> C
 ```
 
 A collector that reads `A` and `B` at separate moments can miss `C`:
 
-```text
-Collector examines A
-        |
-        v
-    C appears reachable only through B
-
-Collector examines B
-        |
-        v
-    C appears reachable only through A
+```mermaid
+sequenceDiagram
+    participant C as Collector
+    participant A as Node A
+    participant B as Node B
+    participant X as Node C
+    C->>A: Examine A
+    Note over C,X: C appears reachable only through B
+    C->>B: Examine B
+    Note over C,X: C appears reachable only through A
+    Note over C,X: C may alternate and evade an uncoordinated scan
 ```
 
 The reverse-A/B alternation can therefore keep `C` reachable while neither
@@ -254,44 +231,21 @@ prevents the much finer interleaving of the final solution from recreating it.
 
 ## Complete cycle
 
-```text
-                         MAJOR COLLECTION CYCLE
-  +----------------------------------------------------------------+
-  |                                                                |
-  |  MARKING PHASE                                                 |
-  |                                                                |
-  |  Start: no black nodes                                         |
-  |      |                                                         |
-  |      v                                                         |
-  |  Shade all roots: white -> gray                                |
-  |      |                                                         |
-  |      v                                                         |
-  |  Find gray node i                                              |
-  |      |                                                         |
-  |      +-> read left successor                                   |
-  |      +-> shade left successor                                  |
-  |      +-> read right successor                                  |
-  |      +-> shade right successor                                 |
-  |      +-> make i black                                          |
-  |      |                                                         |
-  |      v                                                         |
-  |  Any gray nodes remain? -- yes --> repeat                      |
-  |      |                                                         |
-  |      no                                                       |
-  |      v                                                         |
-  |  Marking complete: nonwhite reachable nodes are black         |
-  |                                                                |
-  |  APPENDING PHASE                                               |
-  |                                                                |
-  |  For each node i:                                              |
-  |      if white -> append i to free list                         |
-  |      if black -> reset i to white                              |
-  |                                                                |
-  +----------------------------------------------------------------+
+```mermaid
+flowchart TD
+    Start["Start: no black nodes"] --> Roots["Shade every root"]
+    Roots --> Gray["Find gray node i"]
+    Gray --> Left["Read and shade left successor"]
+    Left --> Right["Read and shade right successor"]
+    Right --> Black["Make i black"]
+    Black --> More{"Any gray nodes remain?"}
+    More -->|"yes"| Gray
+    More -->|"no"| Append["Append all remaining white nodes"]
+    Append --> Reset["Reset black nodes to white"]
 
-  Mutator runs concurrently:
-      shade previous target
-      redirect edge to reachable node
+    Mut["Mutator runs concurrently"] --> M21["Shade new/previous target"]
+    M21 --> M22["Redirect edge"]
+    M22 --> Mut
 ```
 
 ## Two correctness guarantees
@@ -312,25 +266,13 @@ CC1 and CC2 appear in the glossary and are proven in Sections 4–6, pages
 Garbage is not necessarily collected in the cycle immediately following the
 mutation that made it unreachable. A conservative delay is allowed.
 
-```text
-Cycle N marking
-    |
-    v
-Node becomes garbage while marking/appending
-    |
-    v
-Cycle N appending
-    |
-    +-> may miss it
-    |
-    v
-Cycle N+1 marking
-    |
-    v
-Cycle N+1 appending
-    |
-    v
-Node is guaranteed to enter the free list
+```mermaid
+flowchart TD
+    N["Cycle N marking"] --> Miss["Node becomes garbage"]
+    Miss --> NA["Cycle N appending"]
+    NA -->|"may miss it"| Next["Cycle N+1 marking"]
+    Next --> NNext["Cycle N+1 appending"]
+    NNext --> Free["Node is guaranteed to enter the free list"]
 ```
 
 The paper intentionally rejects solutions that guarantee immediate
