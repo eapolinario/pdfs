@@ -21,7 +21,8 @@ This short essay makes one argument: **SSA and functional intermediate represent
 1. Start with the **small data-flow problem** on p. 17: def-use chains become dense when a variable has many definitions and many uses.
 2. Read the conversion of the loop example on pp. 17–18. Do not try to memorize every label; first ask what each φ function *merges*.
 3. Follow the φ-to-function correspondence on p. 18. A φ's left-hand name corresponds to a function parameter, and each right-hand argument corresponds to a call argument.
-4. Read the dominance-frontier rule on p. 19, then use the last few paragraphs to revisit why graph notation and lexical scope are both useful.
+4. Try the [φ-to-block-arguments lab](assignment/README.md): translate the merges in a small loop into arguments on its entry and back edges, then run it.
+5. Read the dominance-frontier rule on p. 19, then use the last few paragraphs to revisit why graph notation and lexical scope are both useful.
 
 ## The shape of the argument
 
